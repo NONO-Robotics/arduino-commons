@@ -6,7 +6,8 @@ IMUSensor::IMUSensor(
     uint8_t i2c_address,
     uint32_t rotationVectorIntervalinUs,
     uint32_t linearAccelerationIntervalinUs,
-    uint32_t gyroscopeIntervalinUs)
+    uint32_t gyroscopeIntervalinUs,
+    uint32_t onUpdateIntervalInMs)
 {
     this->i2c_address = i2c_address;
     this->rotationVectorIntervalinUs = rotationVectorIntervalinUs;
@@ -14,6 +15,7 @@ IMUSensor::IMUSensor(
     this->gyroscopeIntervalinUs = gyroscopeIntervalinUs;
     this->wire = wire;
     this->onUpdate = onUpdate;
+    this->onUpdateIntervalInMs = onUpdateIntervalInMs;
     logger.debug("IMU Sensor - I2C Address: " + String(i2c_address) +
                  " - Rotation Vector Interval (us): " + String(rotationVectorIntervalinUs) +
                  " - Linear Acceleration Interval (us): " + String(linearAccelerationIntervalinUs) +
@@ -72,7 +74,14 @@ bool IMUSensor::update()
     if (sensor.getSensorEvent(&value))
     {
         logger.debug("Read IMU sensor value.");
-        onUpdate(getValue());
+        IMUData *data = getValue();
+        const uint32_t now = millis();
+        if (!hasNotified || now - lastOnUpdateMs >= onUpdateIntervalInMs)
+        {
+            lastOnUpdateMs = now;
+            hasNotified = true;
+            onUpdate(data);
+        }
         return true;
     }
 
