@@ -1,5 +1,8 @@
 #include "IMUSensor.h"
 
+/// Minimum time between report restoration attempts in milliseconds.
+static constexpr uint32_t ReportRestoreRetryIntervalMs = 500;
+
 IMUSensor::IMUSensor(
     OnUpdateIMUSensorEvent onUpdate,
     TwoWire *wire,
@@ -42,6 +45,13 @@ bool IMUSensor::init()
     }
     logger.info("IMU sensor found.");
 
+    sensor.wasReset();
+    reportsNeedRestore = false;
+    return enableReports();
+}
+
+bool IMUSensor::enableReports()
+{
     if (!sensor.enableReport(SH2_GAME_ROTATION_VECTOR, rotationVectorIntervalinUs))
     {
         logger.error("Cant enable rotation vector.");
@@ -71,14 +81,34 @@ bool IMUSensor::init()
 
 bool IMUSensor::update()
 {
+    const uint32_t now = millis();
+    if (sensor.wasReset())
+    {
+        reportsNeedRestore = true;
+        lastReportRestoreAttemptMs = now - ReportRestoreRetryIntervalMs;
+    }
+    if (reportsNeedRestore)
+    {
+        if (now - lastReportRestoreAttemptMs < ReportRestoreRetryIntervalMs)
+        {
+            return false;
+        }
+        if (!enableReports())
+        {
+            lastReportRestoreAttemptMs = millis();
+            return false;
+        }
+        reportsNeedRestore = false;
+    }
+
     if (sensor.getSensorEvent(&value))
     {
         logger.debug("Read IMU sensor value.");
         IMUData *data = getValue();
-        const uint32_t now = millis();
-        if (!hasNotified || now - lastOnUpdateMs >= onUpdateIntervalInMs)
+        const uint32_t sampleTimeMs = millis();
+        if (!hasNotified || sampleTimeMs - lastOnUpdateMs >= onUpdateIntervalInMs)
         {
-            lastOnUpdateMs = now;
+            lastOnUpdateMs = sampleTimeMs;
             hasNotified = true;
             onUpdate(data);
         }
@@ -94,10 +124,10 @@ IMUData *IMUSensor::getValue()
     if (value.sensorId == SH2_GAME_ROTATION_VECTOR)
     {
         imuData.setOrientation(
-            value.un.rotationVector.real,
-            value.un.rotationVector.i,
-            value.un.rotationVector.j,
-            value.un.rotationVector.k);
+            value.un.gameRotationVector.real,
+            value.un.gameRotationVector.i,
+            value.un.gameRotationVector.j,
+            value.un.gameRotationVector.k);
     }
     else if (value.sensorId == SH2_LINEAR_ACCELERATION)
     {

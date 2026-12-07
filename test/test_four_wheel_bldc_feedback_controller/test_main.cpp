@@ -100,6 +100,26 @@ void test_feedback_controller_negative_max_w_configures_pins() {
   TEST_ASSERT_EQUAL_INT(OUTPUT, arduino_mock::pin_modes[51]);
 }
 
+void test_feedback_controller_clamps_both_directions_at_motor_limits() {
+  resetMocks();
+  FourWheelBLDCFeedbackController controller(
+      4.0F, 10, 100, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82,
+      1000.0F, 1000.0F, 10.0F, 1.0F, 0.5F, 1.0F);
+  FourWheelAngularSpeed command;
+  command.updateFrom(2.0F, 2.0F, 2.0F, 2.0F);
+  controller.setFrontLeftFeedback(-100.0F);
+  controller.applySpeed(command);
+  arduino_mock::now_ms = 100;
+  controller.applySpeed(command);
+  TEST_ASSERT_EQUAL_INT(255, arduino_mock::pwm_values[74]);
+
+  command.setFlWInRad(-2.0F);
+  controller.setFrontLeftFeedback(100.0F);
+  arduino_mock::now_ms = 200;
+  controller.applySpeed(command);
+  TEST_ASSERT_EQUAL_INT(255, arduino_mock::pwm_values[74]);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_feedback_controller_bounds_correction_with_feedback);
@@ -107,5 +127,6 @@ int main() {
   RUN_TEST(test_feedback_controller_stop_engages_brakes);
   RUN_TEST(test_feedback_controller_without_feedback_passes_target_through);
   RUN_TEST(test_feedback_controller_negative_max_w_configures_pins);
+  RUN_TEST(test_feedback_controller_clamps_both_directions_at_motor_limits);
   return UNITY_END();
 }

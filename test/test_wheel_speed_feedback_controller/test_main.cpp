@@ -24,6 +24,13 @@ void test_disabled_channel_is_always_safe_and_passthrough() {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, controller.correctTarget(1.0f, 0.01f, 1.0f, 100));
 }
 
+void test_feedback_remains_safe_at_timeout_boundary() {
+  WheelSpeedFeedbackController controller(enabledSettings(0.0f, 0.0f));
+  controller.receiveFreshCommand();
+  controller.updateFeedback(1.0f, 100);
+  TEST_ASSERT_TRUE(controller.canSafelyUseFeedback(1.0f, 150, 50));
+}
+
 void test_enabled_channel_needs_fresh_command_and_wheel_speeds() {
   // Prepare
   resetMocks();
@@ -222,6 +229,7 @@ void test_reset_clears_accumulated_integral() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_disabled_channel_is_always_safe_and_passthrough);
+  RUN_TEST(test_feedback_remains_safe_at_timeout_boundary);
   RUN_TEST(test_enabled_channel_needs_fresh_command_and_wheel_speeds);
   RUN_TEST(test_enabled_channel_rejects_stale_wheel_speeds);
   RUN_TEST(test_zero_target_is_safe_before_any_input_arrives);

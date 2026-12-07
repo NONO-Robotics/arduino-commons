@@ -39,6 +39,11 @@ private:
   uint32_t onUpdateIntervalInMs;
   uint32_t lastOnUpdateMs = 0;
   bool hasNotified = false;
+  bool reportsNeedRestore = false;
+  uint32_t lastReportRestoreAttemptMs = 0;
+
+  /// Enable the configured sensor reports after initialization or a reset.
+  bool enableReports();
 
 public:
   /**

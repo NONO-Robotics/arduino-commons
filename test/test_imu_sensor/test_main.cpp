@@ -32,7 +32,7 @@ void test_imu_rotation_event_updates_orientation() {
   IMUSensor sensor(onImuUpdate);
   sh2_SensorValue_t rotation;
   rotation.sensorId = SH2_GAME_ROTATION_VECTOR;
-  rotation.un.rotationVector = {1.0F, 2.0F, 3.0F, 4.0F};
+  rotation.un.gameRotationVector = {2.0F, 3.0F, 4.0F, 1.0F};
 
   // Perform
 
@@ -185,7 +185,7 @@ void test_imu_callback_interval_preserves_reports_across_rollover() {
 
   sh2_SensorValue_t rotation;
   rotation.sensorId = SH2_GAME_ROTATION_VECTOR;
-  rotation.un.rotationVector = {1.0F, 2.0F, 3.0F, 4.0F};
+  rotation.un.gameRotationVector = {2.0F, 3.0F, 4.0F, 1.0F};
   arduino_mock::now_ms = 24;
   imu_mock::queueEvent(rotation);
   TEST_ASSERT_TRUE(sensor.update());
@@ -215,6 +215,35 @@ void test_imu_default_callback_runs_for_each_report() {
   TEST_ASSERT_EQUAL_INT(2, imuUpdates);
 }
 
+void test_imu_restores_reports_after_reset() {
+  resetMocks();
+  IMUSensor sensor(onImuUpdate);
+  TEST_ASSERT_TRUE(sensor.init());
+  imu_mock::enabled_reports.clear();
+
+  imu_mock::reset = true;
+  imu_mock::scriptReport(SH2_GAME_ROTATION_VECTOR, false);
+  TEST_ASSERT_FALSE(sensor.update());
+  TEST_ASSERT_EQUAL_UINT(1, imu_mock::enabled_reports.size());
+
+  arduino_mock::now_ms = 499;
+  TEST_ASSERT_FALSE(sensor.update());
+  TEST_ASSERT_EQUAL_UINT(1, imu_mock::enabled_reports.size());
+
+  arduino_mock::now_ms = 500;
+  sh2_SensorValue_t rotation;
+  rotation.sensorId = SH2_GAME_ROTATION_VECTOR;
+  rotation.un.gameRotationVector = {0.0F, 0.0F, 0.5F, 0.866F};
+  imu_mock::queueEvent(rotation);
+  TEST_ASSERT_TRUE(sensor.update());
+  TEST_ASSERT_EQUAL_UINT(4, imu_mock::enabled_reports.size());
+  TEST_ASSERT_EQUAL_UINT(SH2_GAME_ROTATION_VECTOR, imu_mock::enabled_reports[1]);
+  TEST_ASSERT_EQUAL_UINT(SH2_LINEAR_ACCELERATION, imu_mock::enabled_reports[2]);
+  TEST_ASSERT_EQUAL_UINT(SH2_GYROSCOPE_CALIBRATED, imu_mock::enabled_reports[3]);
+  TEST_ASSERT_EQUAL_INT(1, imuUpdates);
+  TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.5F, latestImu->getOrientationZ());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_imu_init_fails_when_begin_fails);
@@ -230,5 +259,6 @@ int main() {
   RUN_TEST(test_imu_skips_linear_acceleration_when_interval_zero);
   RUN_TEST(test_imu_callback_interval_preserves_reports_across_rollover);
   RUN_TEST(test_imu_default_callback_runs_for_each_report);
+  RUN_TEST(test_imu_restores_reports_after_reset);
   return UNITY_END();
 }

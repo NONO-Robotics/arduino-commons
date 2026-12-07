@@ -12,10 +12,11 @@ constexpr uint8_t SH2_GAME_ROTATION_VECTOR = 1;
 constexpr uint8_t SH2_GYROSCOPE_CALIBRATED = 2;
 constexpr uint8_t SH2_LINEAR_ACCELERATION = 3;
 
-struct sh2_RotationVectorWAcc_t { float real = 0; float i = 0; float j = 0; float k = 0; float accuracy = 0; };
+struct sh2_RotationVectorWAcc_t { float i = 0; float j = 0; float k = 0; float real = 0; float accuracy = 0; };
+struct sh2_RotationVector_t { float i = 0; float j = 0; float k = 0; float real = 0; };
 struct sh2_Gyroscope_t { float x = 0; float y = 0; float z = 0; };
 struct sh2_LinearAcceleration_t { float x = 0; float y = 0; float z = 0; };
-struct sh2_SensorValue_t { uint8_t sensorId = 0; union { sh2_RotationVectorWAcc_t rotationVector; sh2_Gyroscope_t gyroscope; sh2_LinearAcceleration_t linearAcceleration; } un;
+struct sh2_SensorValue_t { uint8_t sensorId = 0; union { sh2_RotationVectorWAcc_t rotationVector; sh2_RotationVector_t gameRotationVector; sh2_Gyroscope_t gyroscope; sh2_LinearAcceleration_t linearAcceleration; } un;
   sh2_SensorValue_t() : un{} {} };
 
 namespace imu_mock {
