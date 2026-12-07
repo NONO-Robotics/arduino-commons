@@ -53,9 +53,36 @@ void test_four_wheel_controller_stop_engages_all_brakes() {
   TEST_ASSERT_EQUAL_INT(HIGH, arduino_mock::digital_values[22]);
 }
 
+void test_four_wheel_controller_uses_injected_speed_converters() {
+  resetMocks();
+  class FixedConverter final : public SpeedToPwmConverter {
+   public:
+    int convert(float targetW) const override { return targetW < 0.0F ? -37 : 37; }
+  } converter;
+  BLDCMotorSettings fr = settings(11, 12, 13, 0);
+  BLDCMotorSettings fl = settings(14, 15, 16, 1);
+  BLDCMotorSettings br = settings(17, 18, 19, 2);
+  BLDCMotorSettings bl = settings(20, 21, 22, 3);
+  fr.speedToPwmConverter = &converter;
+  fl.speedToPwmConverter = &converter;
+  br.speedToPwmConverter = &converter;
+  bl.speedToPwmConverter = &converter;
+  FourWheelBLDCController controller(fr, fl, br, bl);
+  FourWheelAngularSpeed command;
+  command.updateFrom(1.0F, -1.0F, 1.0F, -1.0F);
+  controller.applySpeed(command);
+  int pwm[4] = {};
+  controller.getAppliedPwm(pwm);
+  TEST_ASSERT_EQUAL_INT(37, abs(pwm[0]));
+  TEST_ASSERT_EQUAL_INT(37, abs(pwm[1]));
+  TEST_ASSERT_EQUAL_INT(37, abs(pwm[2]));
+  TEST_ASSERT_EQUAL_INT(37, abs(pwm[3]));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_four_wheel_controller_applies_speed_and_directions);
   RUN_TEST(test_four_wheel_controller_stop_engages_all_brakes);
+  RUN_TEST(test_four_wheel_controller_uses_injected_speed_converters);
   return UNITY_END();
 }
