@@ -1,12 +1,16 @@
 #include "IMUSensor.h"
 
+/// Minimum time between report restoration attempts in milliseconds.
+static constexpr uint32_t ReportRestoreRetryIntervalMs = 500;
+
 IMUSensor::IMUSensor(
     OnUpdateIMUSensorEvent onUpdate,
     TwoWire *wire,
     uint8_t i2c_address,
     uint32_t rotationVectorIntervalinUs,
     uint32_t linearAccelerationIntervalinUs,
-    uint32_t gyroscopeIntervalinUs)
+    uint32_t gyroscopeIntervalinUs,
+    uint32_t onUpdateIntervalInMs)
 {
     this->i2c_address = i2c_address;
     this->rotationVectorIntervalinUs = rotationVectorIntervalinUs;
@@ -14,6 +18,7 @@ IMUSensor::IMUSensor(
     this->gyroscopeIntervalinUs = gyroscopeIntervalinUs;
     this->wire = wire;
     this->onUpdate = onUpdate;
+    this->onUpdateIntervalInMs = onUpdateIntervalInMs;
     logger.debug("IMU Sensor - I2C Address: " + String(i2c_address) +
                  " - Rotation Vector Interval (us): " + String(rotationVectorIntervalinUs) +
                  " - Linear Acceleration Interval (us): " + String(linearAccelerationIntervalinUs) +
@@ -40,6 +45,13 @@ bool IMUSensor::init()
     }
     logger.info("IMU sensor found.");
 
+    sensor.wasReset();
+    reportsNeedRestore = false;
+    return enableReports();
+}
+
+bool IMUSensor::enableReports()
+{
     if (!sensor.enableReport(SH2_GAME_ROTATION_VECTOR, rotationVectorIntervalinUs))
     {
         logger.error("Cant enable rotation vector.");
@@ -69,10 +81,37 @@ bool IMUSensor::init()
 
 bool IMUSensor::update()
 {
+    const uint32_t now = millis();
+    if (sensor.wasReset())
+    {
+        reportsNeedRestore = true;
+        lastReportRestoreAttemptMs = now - ReportRestoreRetryIntervalMs;
+    }
+    if (reportsNeedRestore)
+    {
+        if (now - lastReportRestoreAttemptMs < ReportRestoreRetryIntervalMs)
+        {
+            return false;
+        }
+        if (!enableReports())
+        {
+            lastReportRestoreAttemptMs = millis();
+            return false;
+        }
+        reportsNeedRestore = false;
+    }
+
     if (sensor.getSensorEvent(&value))
     {
         logger.debug("Read IMU sensor value.");
-        onUpdate(getValue());
+        IMUData *data = getValue();
+        const uint32_t sampleTimeMs = millis();
+        if (!hasNotified || sampleTimeMs - lastOnUpdateMs >= onUpdateIntervalInMs)
+        {
+            lastOnUpdateMs = sampleTimeMs;
+            hasNotified = true;
+            onUpdate(data);
+        }
         return true;
     }
 
@@ -85,10 +124,10 @@ IMUData *IMUSensor::getValue()
     if (value.sensorId == SH2_GAME_ROTATION_VECTOR)
     {
         imuData.setOrientation(
-            value.un.rotationVector.real,
-            value.un.rotationVector.i,
-            value.un.rotationVector.j,
-            value.un.rotationVector.k);
+            value.un.gameRotationVector.real,
+            value.un.gameRotationVector.i,
+            value.un.gameRotationVector.j,
+            value.un.gameRotationVector.k);
     }
     else if (value.sensorId == SH2_LINEAR_ACCELERATION)
     {

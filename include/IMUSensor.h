@@ -36,6 +36,14 @@ private:
   uint32_t gyroscopeIntervalinUs;
   TwoWire *wire;
   OnUpdateIMUSensorEvent onUpdate;
+  uint32_t onUpdateIntervalInMs;
+  uint32_t lastOnUpdateMs = 0;
+  bool hasNotified = false;
+  bool reportsNeedRestore = false;
+  uint32_t lastReportRestoreAttemptMs = 0;
+
+  /// Enable the configured sensor reports after initialization or a reset.
+  bool enableReports();
 
 public:
   /**
@@ -48,6 +56,8 @@ public:
    * @param linearAccelerationIntervalinUs Interval for linear acceleration
    * report.
    * @param gyroscopeIntervalinUs Gyroscope report interval in microseconds.
+   * @param onUpdateIntervalInMs Minimum time between callbacks in milliseconds.
+   * Zero invokes the callback for every report.
    */
   IMUSensor(OnUpdateIMUSensorEvent onUpdate, TwoWire *wire = &Wire,
             uint8_t i2c_address = IMU_SENSOR_I2C_ADDRESS,
@@ -55,7 +65,8 @@ public:
                 IMU_SENSOR_ROTATION_VECTOR_INTERVAL_US,
             uint32_t linearAccelerationIntervalinUs =
                 IMU_SENSOR_LINEAR_ACCELERATION_INTERVAL_US,
-            uint32_t gyroscopeIntervalinUs = IMU_SENSOR_GYROSCOPE_INTERVAL_US);
+            uint32_t gyroscopeIntervalinUs = IMU_SENSOR_GYROSCOPE_INTERVAL_US,
+            uint32_t onUpdateIntervalInMs = 0);
 
   /**
    * @brief Initialize the sensor and enable configured reports.
