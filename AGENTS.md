@@ -15,7 +15,7 @@
 
 - Use object-oriented programming and apply SOLID principles.
 - Follow test-driven development (TDD): write a failing behavioral test, implement the change, and refactor while keeping tests green.
-- Give each use case its own test method, with a comment describing the use case.
+- Give each test case its own test method and a comment describing the use case; do not combine multiple test cases in one method.
 - Apply design patterns when they address a concrete design need.
 
 ## Pull requests only
