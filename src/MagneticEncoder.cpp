@@ -37,7 +37,8 @@ void MagneticEncoder::update() {
   if ((currentTimeMs - previousUpdateTimeMs) >= sampleIntervalMs) {
     sensor->update(); // Perform a new reading from AS5600 sensor
 
-    if (sensor->isSuccessful()) {
+    lastReadSuccessful = sensor->isSuccessful();
+    if (lastReadSuccessful) {
       currentStep = sensor->getValue();
 
       // Calculate raw angle difference, handling "wrap-around" (0-4095 range)
