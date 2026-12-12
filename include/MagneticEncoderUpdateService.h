@@ -53,6 +53,21 @@ public:
     }
 
     /**
+     * @brief Return the last read result for a configured encoder channel.
+     * @param channel I2C multiplexer channel.
+     * @return False if the channel is absent or the last read did not succeed.
+     */
+    bool lastReadSucceeded(short channel) const
+    {
+        for (int i = 0; i < encodersCount; ++i) {
+            if (encoders[i]->getChannel() == channel) {
+                return encoders[i]->lastReadSucceeded();
+            }
+        }
+        return false;
+    }
+
+    /**
      * @brief Updates all registered encoders.
      * Selects the proper multiplexor channel and polls each encoder.
      */

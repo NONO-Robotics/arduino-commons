@@ -30,10 +30,12 @@ void test_magnetic_encoder_read_failure_keeps_speed_zero() {
 
   // Asserts
   TEST_ASSERT_TRUE(encoder->begin());
+  TEST_ASSERT_FALSE(encoder->lastReadSucceeded());
   arduino_mock::now_ms = 1;
   Wire.scriptEndTransmission(4);
   encoder->update();
   TEST_ASSERT_EQUAL_FLOAT(0.0F, sampledSpeeds.getFlWInRad());
+  TEST_ASSERT_FALSE(encoder->lastReadSucceeded());
 }
 
 void test_magnetic_encoder_skips_update_before_sample_interval() {
@@ -76,6 +78,7 @@ void test_magnetic_encoder_forward_wrap() {
 
   // Asserts
   TEST_ASSERT_EQUAL_INT(3000, encoder->getStep());
+  TEST_ASSERT_TRUE(encoder->lastReadSucceeded());
   TEST_ASSERT_TRUE(encoder->getW() < 0.0F);
 }
 
@@ -121,8 +124,33 @@ void test_magnetic_encoder_builder_filter_flags_build() {
   TEST_ASSERT_TRUE(encoder->begin());
 }
 
+
+void test_read_status_tracks_failure_and_recovery() {
+  resetMocks();
+  Wire.reset();
+  Wire.queue({0, 0});
+  MagneticEncoder* encoder = MagneticEncoderBuilder()
+      .setCallback(onEncoderUpdate).setChannel(0).setSampleInterval(1)
+      .setI2CPort(&Wire).build();
+  TEST_ASSERT_TRUE(encoder->begin());
+  TEST_ASSERT_FALSE(encoder->lastReadSucceeded());
+  arduino_mock::now_ms = 1;
+  Wire.queue({0, 10});
+  encoder->update();
+  TEST_ASSERT_TRUE(encoder->lastReadSucceeded());
+  arduino_mock::now_ms = 2;
+  Wire.scriptEndTransmission(4);
+  encoder->update();
+  TEST_ASSERT_FALSE(encoder->lastReadSucceeded());
+  arduino_mock::now_ms = 3;
+  Wire.queue({0, 20});
+  encoder->update();
+  TEST_ASSERT_TRUE(encoder->lastReadSucceeded());
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_read_status_tracks_failure_and_recovery);
   RUN_TEST(test_magnetic_encoder_builder_defaults_fail_begin);
   RUN_TEST(test_magnetic_encoder_read_failure_keeps_speed_zero);
   RUN_TEST(test_magnetic_encoder_skips_update_before_sample_interval);

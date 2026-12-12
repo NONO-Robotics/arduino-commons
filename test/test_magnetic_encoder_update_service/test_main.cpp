@@ -13,6 +13,8 @@ void test_encoder_update_service_feeds_odometry() {
   }
   MagneticEncoderUpdateService* service = builder.build();
   service->begin();
+  TEST_ASSERT_FALSE(service->lastReadSucceeded(0));
+  TEST_ASSERT_FALSE(service->lastReadSucceeded(99));
   arduino_mock::now_ms = 100;
   for (int index = 0; index < 4; ++index) Wire.queue({0, 100});
 
@@ -21,6 +23,10 @@ void test_encoder_update_service_feeds_odometry() {
 
   // Asserts
   TEST_ASSERT_EQUAL_INT(4, builder.getSize());
+  for (short channel = 0; channel < 4; ++channel) {
+    TEST_ASSERT_TRUE(service->lastReadSucceeded(channel));
+  }
+  TEST_ASSERT_FALSE(service->lastReadSucceeded(99));
   TEST_ASSERT_GREATER_THAN_FLOAT(0.0F, sampledSpeeds.getFlWInRad());
   TEST_ASSERT_GREATER_THAN_FLOAT(0.0F, sampledSpeeds.getFrWInRad());
   DifferentialRobotOdometry odometry;

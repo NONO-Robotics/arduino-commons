@@ -34,6 +34,7 @@ private:
       onUpdateEvent; ///< Function to call when angular velocity changes
 
   EncoderAngularVelocityEstimator *wEstimator;
+  bool lastReadSuccessful = false;
   float currentW;
   uint16_t currentStep;
 
@@ -71,6 +72,11 @@ public:
    * @return Channel ID.
    */
   short int getChannel();
+
+  /** @brief Whether the latest scheduled sensor read succeeded.
+   * @return False before the first read and after a failed read.
+   */
+  bool lastReadSucceeded() const { return lastReadSuccessful; }
 
   /**
    * @brief Get the current angular velocity.
