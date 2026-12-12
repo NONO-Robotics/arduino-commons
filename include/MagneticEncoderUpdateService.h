@@ -18,9 +18,12 @@
 class MagneticEncoderUpdateService
 {
 private:
+    static constexpr int ChannelCount = 8;
     I2CMultiplexor *multiplexor;
     MagneticEncoder **encoders;
     int encodersCount;
+    MagneticEncoder *encodersByChannel[ChannelCount] = {};
+    bool duplicateChannels[ChannelCount] = {};
 
 public:
     /**
@@ -37,6 +40,17 @@ public:
         this->multiplexor = new I2CMultiplexor(address);
         this->encoders = encoders;
         this->encodersCount = encodersCount;
+        for (int index = 0; index < encodersCount; ++index) {
+            const int channel = encoders[index]->getChannel();
+            if (channel < 0 || channel >= ChannelCount) {
+                continue;
+            }
+            if (encodersByChannel[channel] != nullptr) {
+                duplicateChannels[channel] = true;
+            } else {
+                encodersByChannel[channel] = encoders[index];
+            }
+        }
     }
 
     /**
@@ -55,16 +69,15 @@ public:
     /**
      * @brief Return the last read result for a configured encoder channel.
      * @param channel I2C multiplexer channel.
-     * @return False if the channel is absent or the last read did not succeed.
+     * @return False for invalid, absent or duplicate channels, or failed reads.
      */
     bool lastReadSucceeded(short channel) const
     {
-        for (int i = 0; i < encodersCount; ++i) {
-            if (encoders[i]->getChannel() == channel) {
-                return encoders[i]->lastReadSucceeded();
-            }
+        if (channel < 0 || channel >= ChannelCount ||
+            duplicateChannels[channel] || encodersByChannel[channel] == nullptr) {
+            return false;
         }
-        return false;
+        return encodersByChannel[channel]->lastReadSucceeded();
     }
 
     /**

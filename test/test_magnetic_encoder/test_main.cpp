@@ -125,6 +125,7 @@ void test_magnetic_encoder_builder_filter_flags_build() {
 }
 
 
+// A successful read, followed by a failure and recovery, updates the status.
 void test_read_status_tracks_failure_and_recovery() {
   resetMocks();
   Wire.reset();
