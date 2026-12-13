@@ -12,6 +12,7 @@
  */
 class FourWheelBLDCFeedbackController {
 private:
+  WToSignedPWMConverter converter;
   FourWheelBLDCController controller;
   BoundedPIController frontLeftController;
   float maxW;
