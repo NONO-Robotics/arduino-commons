@@ -45,7 +45,6 @@ Include individual headers to keep dependencies and compile times smaller. `Ardu
 |---|---|---|
 | Actuation | `BLDCMotor`, `BLDCMotorBuilder`, `DCMotor` | Low-level PWM/direction/brake output |
 | Speed control | `BLDCMotorController`, `FourWheelBLDCController`, `WToSignedPWMConverter` | Convert signed angular-speed targets to bounded PWM |
-| Feedback control | `WheelSpeedFeedbackController`, `FourWheelBLDCFeedbackController` | Apply wheel-speed feedback and fault handling |
 | Wheel data | `FourWheelAngularSpeed`, `WheelSpeeds`, `WheelPosition` | Four-wheel commands and measured speed snapshots |
 | Encoders | `AS5600Sensor`, `MagneticEncoder`, `MagneticEncoderUpdateService`, `EncoderAngularVelocityEstimator`, `I2CMultiplexor` | Read AS5600 position and estimate angular speed; optional TCA9548A multiplexing |
 | IMU/GPS | `IMUSensor`, `IMUData`, `GPSSensor`, `GPSData` | BNO08x I2C IMU and serial GPS parsing |
