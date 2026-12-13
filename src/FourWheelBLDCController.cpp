@@ -11,14 +11,8 @@ BLDCMotorController *buildController(const BLDCMotorSettings &settings) {
     builder->invertDirection();
   }
   BLDCMotor *motor = builder->build();
-  if (settings.speedToPwmConverter != nullptr) {
-    return (new BLDCMotorController(motor, *settings.speedToPwmConverter,
-                                    settings.factor))
-        ->setup();
-  }
-
-  return (new BLDCMotorController(motor, settings.maxW, settings.minPwm,
-                                   settings.maxPwm, settings.factor))
+  return (new BLDCMotorController(motor, settings.speedToPwmConverter,
+                                  settings.factor))
       ->setup();
 }
 } // namespace
