@@ -50,7 +50,8 @@ void resetMocks() {
 
 BLDCMotorSettings settings(int pwm, int direction, int brake, int channel,
                            bool inverted = false) {
-  return {pwm, direction, brake, channel, inverted, 4.0F, 10, 100, 1.0F};
+  static WToSignedPWMConverter converter(4.0F, 8, 10, 100);
+  return {pwm, direction, brake, channel, inverted, converter};
 }
 }
 

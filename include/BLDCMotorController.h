@@ -14,25 +14,28 @@ struct BLDCMotorSettings {
   int pwmChannel;
   /** @brief Reverses electrical direction to match logical wheel direction. */
   bool invertDirection;
-  /** @brief Largest permitted logical wheel speed magnitude. */
-  float maxW;
-  /** @brief PWM duty used for the smallest nonzero motor command. */
-  int minPwm;
-  /** @brief PWM duty used for the largest motor command. */
-  int maxPwm;
   /** @brief Output multiplier applied to this motor. */
   float factor;
-  /** @brief Optional firmware-owned angular-speed to PWM converter. */
-  const SpeedToPwmConverter *speedToPwmConverter;
+  /** @brief Firmware-owned converter; must outlive the controller. */
+  const SpeedToPwmConverter &speedToPwmConverter;
 
+  /**
+   * @brief Configure a motor using an externally owned speed-to-PWM converter.
+   * @param pwmPin GPIO carrying PWM.
+   * @param directionPin GPIO selecting direction.
+   * @param brakePin GPIO activating the brake.
+   * @param pwmChannel LEDC channel for PWM.
+   * @param invertDirection Reverse direction logic when true.
+   * @param converter Converter that must outlive the motor controller.
+   * @param factor Multiplier applied to the converted PWM.
+   */
   constexpr BLDCMotorSettings(int pwmPin, int directionPin, int brakePin,
-                              int pwmChannel, bool invertDirection, float maxW,
-                              int minPwm, int maxPwm, float factor = 1.0F,
-                              const SpeedToPwmConverter *speedToPwmConverter = nullptr)
+                              int pwmChannel, bool invertDirection,
+                              const SpeedToPwmConverter &converter,
+                              float factor = 1.0F)
       : pwmPin(pwmPin), directionPin(directionPin), brakePin(brakePin),
-        pwmChannel(pwmChannel), invertDirection(invertDirection), maxW(maxW),
-        minPwm(minPwm), maxPwm(maxPwm), factor(factor),
-        speedToPwmConverter(speedToPwmConverter) {}
+        pwmChannel(pwmChannel), invertDirection(invertDirection), factor(factor),
+        speedToPwmConverter(converter) {}
 };
 
 /**

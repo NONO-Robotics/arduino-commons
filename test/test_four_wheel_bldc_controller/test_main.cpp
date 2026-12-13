@@ -59,14 +59,10 @@ void test_four_wheel_controller_uses_injected_speed_converters() {
    public:
     int convert(float targetW) const override { return targetW < 0.0F ? -37 : 37; }
   } converter;
-  BLDCMotorSettings fr = settings(11, 12, 13, 0);
-  BLDCMotorSettings fl = settings(14, 15, 16, 1);
-  BLDCMotorSettings br = settings(17, 18, 19, 2);
-  BLDCMotorSettings bl = settings(20, 21, 22, 3);
-  fr.speedToPwmConverter = &converter;
-  fl.speedToPwmConverter = &converter;
-  br.speedToPwmConverter = &converter;
-  bl.speedToPwmConverter = &converter;
+  BLDCMotorSettings fr(11, 12, 13, 0, false, converter);
+  BLDCMotorSettings fl(14, 15, 16, 1, false, converter);
+  BLDCMotorSettings br(17, 18, 19, 2, false, converter);
+  BLDCMotorSettings bl(20, 21, 22, 3, false, converter);
   FourWheelBLDCController controller(fr, fl, br, bl);
   FourWheelAngularSpeed command;
   command.updateFrom(1.0F, -1.0F, 1.0F, -1.0F);
@@ -79,10 +75,34 @@ void test_four_wheel_controller_uses_injected_speed_converters() {
   TEST_ASSERT_EQUAL_INT(37, abs(pwm[3]));
 }
 
+// A custom converter can configure each motor without a linear speed limit.
+void test_custom_converter_settings_do_not_require_linear_limit() {
+  resetMocks();
+  class FixedConverter final : public SpeedToPwmConverter {
+   public:
+    int convert(float) const override { return 37; }
+  } converter;
+  FourWheelBLDCController controller(
+      BLDCMotorSettings(11, 12, 13, 0, false, converter),
+      BLDCMotorSettings(14, 15, 16, 1, false, converter),
+      BLDCMotorSettings(17, 18, 19, 2, false, converter),
+      BLDCMotorSettings(20, 21, 22, 3, false, converter));
+  FourWheelAngularSpeed command;
+  command.updateFrom(1.0F, 1.0F, 1.0F, 1.0F);
+  controller.applySpeed(command);
+  int pwm[4] = {};
+  controller.getAppliedPwm(pwm);
+  TEST_ASSERT_EQUAL_INT(37, pwm[0]);
+  TEST_ASSERT_EQUAL_INT(37, pwm[1]);
+  TEST_ASSERT_EQUAL_INT(37, pwm[2]);
+  TEST_ASSERT_EQUAL_INT(37, pwm[3]);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_four_wheel_controller_applies_speed_and_directions);
   RUN_TEST(test_four_wheel_controller_stop_engages_all_brakes);
   RUN_TEST(test_four_wheel_controller_uses_injected_speed_converters);
+  RUN_TEST(test_custom_converter_settings_do_not_require_linear_limit);
   return UNITY_END();
 }
